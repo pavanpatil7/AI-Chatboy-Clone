@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Production Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <style>
+ body {
+    /* background: linear-gradient(to right, #373b68, #303561, #292c54); */
+    /* background: #0D47A1; */
+    background: #062b63;
+
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+*, *::before, *::after {
+    box-sizing: inherit;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 30px;
+    max-width: 1400px;
+    margin: 0 auto;
+    height: 150vh;
+}
+
+.card {
+    /* background:  #0D47A1; */
+    background: linear-gradient(135deg, #42A5F5, #0D47A1);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+
+    /* box-shadow: 0 0 15px rgba(255,255,255,0.1); */
+    color: white;
+    display: flex;
+    flex-direction: column;
+    /* min-height: 0; */
+    height: 100%;
+    overflow: hidden;
+}
+
+.card canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- ========== LIVE STATUS CARD ========== position 1 -->
+        <div class="card" id="live-status-card"></div>
+
+        <!-- ========== BAR CHART CARD ==========position 2 -->
+        <div class="card" id="bar-chart-card"></div>
+
+        <!-- ========== DONUT CHART CARD ========== position 3 -->
+        <div class="card" id="donut-chart-card"></div>
+
+        <!-- ========== OEE TREND CARD ========== position 4 -->
+        <div class="card" id="oee-trend-card"></div>
+    </div>
+
+    <script>
+        // Function to properly execute scripts in injected HTML
+        function injectCardContent(id, html) {
+            const element = document.getElementById(id);
+            if (!element) return;
+            
+            element.innerHTML = html;
+            
+            // Find and execute any scripts in the injected HTML
+            const scripts = element.getElementsByTagName('script');
+            for (let script of scripts) {
+                const newScript = document.createElement('script');
+                newScript.text = script.text;
+                document.body.appendChild(newScript).remove();
+            }
+        }
+
+        // Live Status Card
+        injectCardContent('live-status-card', `
+            <div class="header">
+                <div class = "heading">Production Status Live</div>
+                
+                <div class="datetime">
+  ${new Date().toLocaleString('en-US', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  }).replace(',', ' |')}
+</div>
+            </div>
+            <div class="status-numbers">
+                <div><span class="m-run">7</span><br>RUNNING</div>
+                <div><span class="m-down">1</span><br>DOWN</div>
+                <div><span class="m-noplan">0</span><br>NO PLAN</div>
+            </div>
+            <div class="quantities">
+                <div><div class="m-target-qty">27,012</div><div>TARGET QTY.</div></div>
+                <div><div class="m-actual-qty">25,674</div><div>ACTUAL QTY.</div></div>
+            </div>
+         <div style="flex: 1; position: relative; height: 100px;">
+        <canvas id="arcChart"></canvas>
+        <div style="position: absolute; top: 83px; left: 50%; transform: translate(-50%, -50%); font-size: 24px; font-weight: bold;">76.4%</div>
+    </div>
+
+            <div class="footer">
+                <div>A% <span>80</span></div>
+                <div>P% <span>95</span></div>
+                <div>Q% <span>99</span></div>
+            </div>
+            <style>
+                .header { display: flex; justify-content: space-between; margin-bottom: 15px; }
+                .heading{font-size:30px; font-weight:bold;}
+                .status-numbers { display: flex; justify-content: space-around; margin: 20px 0; text-align: center; }
+                .m-run, .m-down, .m-noplan { font-size: 30px; font-weight: bold; }
+                .m-run { color: #ffffff; }
+                .m-down { color: #f44336; }
+                .m-noplan { color: #ffffff; }
+                .quantities { display: flex; justify-content: space-around; margin: 20px 0; text-align: center; }
+                .m-target-qty, .m-actual-qty { font-size: 24px; font-weight: bold; }
+                .footer { display: flex; justify-content: space-around; margin-top: 10px; }
+            </style>
+            <script>
+                setTimeout(() => {
+                 const ctx = document.getElementById('arcChart').getContext('2d');
+    
+    // Create the gradient
+    const arcGradient = ctx.createLinearGradient(0, 0, 0, 300);
+    arcGradient.addColorStop(0, '#FF007A');   // Hot pink
+    arcGradient.addColorStop(0.3, '#D83BFF'); // Bright magenta
+    arcGradient.addColorStop(0.7, '#9D4EFF'); // Vivid purple
+    arcGradient.addColorStop(1, '#4D8EFF');   // Electric blue
+                    new Chart(document.getElementById('arcChart'), {
+                        type: 'doughnut',
+                        data: {
+                            datasets: [{
+                                data: [76.4, 23.6],
+                                backgroundColor: [arcGradient, '#2b2b2b'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            rotation: -90,
+                            circumference: 180,
+                            cutout: '70%',
+                            plugins: { 
+                                legend: { display: false }, 
+                                tooltip: { enabled: false } 
+                            },
+                            
+                            maintainAspectRatio: false
+                        }
+                    });
+                }, 100);
+            <\/script>
+        `);
+
+        // Bar Chart Card
+        injectCardContent('bar-chart-card', `
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0;">
+    <h3 style="margin: 0; font-size: 30px;">Last Seven Days Status</h3>
+    <span style="font-size: 14px; ">
+      ${new Date().toLocaleString('en-US', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      }).replace(',', ' |')}
+    </span>
+  </div>
+  <div style="flex: 1; height: 200px;">
+    <canvas id="statusBarChart"></canvas>
+  </div>
+
+            <script>
+                setTimeout(() => {
+                const barCtx = document.getElementById('statusBarChart').getContext('2d');
+  //gradient
+  const energyGradient = barCtx.createLinearGradient(0, 0, 0, 300);
+energyGradient.addColorStop(0, '#2ECC71');  // Vibrant green
+energyGradient.addColorStop(1, '#1F6357');  // Darker green
+
+const downtimeGradient = barCtx.createLinearGradient(0, 0, 0, 300);
+downtimeGradient.addColorStop(0, '#95A5A6');  // Light gray
+downtimeGradient.addColorStop(1, '#7F8C8D');  // Medium gray
+
+const rejectionGradient = barCtx.createLinearGradient(0, 0, 0, 300);
+rejectionGradient.addColorStop(0, '#E74C3C');  // Bright red
+rejectionGradient.addColorStop(1, '#8B0000');  // Dark red
+                
+                    new Chart(document.getElementById('statusBarChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: [''],
+                            datasets: [
+                                { label: 'Energy', data: [29261.76], backgroundColor:energyGradient,borderRadius: 6,
+          hoverBorderWidth: 2,        // Visible on hover
+    hoverBorderColor:'#27AE60' },
+                                { label: 'Downtime', data: [11931.78], backgroundColor: downtimeGradient,
+        borderRadius: 6,
+        hoverBorderWidth: 2,        // Visible on hover
+    hoverBorderColor:'#7F8C8D' },
+                                { label: 'Rejection', data: [16363.81], backgroundColor: rejectionGradient,
+        borderRadius: 6,
+        hoverBorderWidth: 2,        // Visible on hover
+    hoverBorderColor:'#C0392B' }
+                            ]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            plugins: { 
+                                legend: { 
+                                    labels: { 
+                                        color: 'white',
+                                        font: { size: 12 }
+                                    } 
+                                } 
+                            },
+                            scales: {
+                                x: { 
+                                    ticks: { color: 'white' }, 
+                                    // grid: { color: '#333' } 
+                                },
+                                y: { 
+                                    ticks: { color: 'white' }, 
+                                    // grid: { color: '#333' } 
+                                }
+                            },
+                            maintainAspectRatio: false
+                        }
+                    });
+                }, 100);
+            <\/script>
+        `);
+
+        // Donut Chart Card
+        injectCardContent('donut-chart-card', `
+            <div class="donut-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                
+                <span style="font-size:30px; font-weight:bold;">Dept Last 7 Days</span>
+                <span class="donut-dates">05 Mar 2024 - 11 Mar 2024</span>
+            </div>
+            <div style="flex: 1; display: flex; gap: 10px; align-items: center;">
+                <div style="flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                    <div><div style="font-weight: bold; font-size: 20px;">24.5%</div><div style="font-size: 12px;"><span style="display: inline-block; width: 10px; height: 10px; background:#3EC6EF; border-radius: 2px; margin-right: 5px;"></span>MLD</div></div>
+                    <div><div style="font-weight: bold; font-size: 20px;">19.3%</div><div style="font-size: 12px;"><span style="display: inline-block; width: 10px; height: 10px; background:#ff9800; border-radius: 2px; margin-right: 5px;"></span>MC M.</div></div>
+                    <div><div style="font-weight: bold; font-size: 20px;">12.4%</div><div style="font-size: 12px;"><span style="display: inline-block; width: 10px; height: 10px; background:#FF007A; border-radius: 2px; margin-right: 5px;"></span>T/R</div></div>
+                    <div><div style="font-weight: bold; font-size: 20px;">6.9%</div><div style="font-size: 12px;"><span style="display: inline-block; width: 10px; height: 10px; background:#cddc39; border-radius: 2px; margin-right: 5px;"></span>UT M.</div></div>
+                    <div><div style="font-weight: bold; font-size: 20px;">0%</div><div style="font-size: 12px;"><span style="display: inline-block; width: 10px; height: 10px; background:#f44336; border-radius: 2px; margin-right: 5px;"></span>PPC</div></div>
+                    <div><div style="font-weight: bold; font-size: 20px;">36.9%</div><div style="font-size: 12px;"><span style="display: inline-block; width: 10px; height: 10px; background:#9A6EFF; border-radius: 2px; margin-right: 5px;"></span>Other</div></div>
+                </div>
+                <div style="width: 180px; height: 180px;">
+                    <canvas id="deptDonutChart"></canvas>
+                </div>
+            </div>
+            <script>
+                setTimeout(() => {
+                    new Chart(document.getElementById('deptDonutChart'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['MLD', 'MC M.', 'T/R', 'UT M.', 'PPC', 'Other'],
+                            datasets: [{
+                                data: [24.5, 19.3, 12.4, 6.9, 0, 36.9],
+                                backgroundColor: ['#3EC6EF', '#ff9800', '#FF007A', '#cddc39', '#f44336', '#9A6EFF'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            cutout: '60%',
+                            plugins: { 
+                                legend: { display: false }, 
+                                tooltip: { enabled: true } 
+                            },
+                            maintainAspectRatio: false
+                        }
+                    });
+                }, 100);
+            <\/script>
+        `);
+
+        // OEE Trend Card
+        injectCardContent('oee-trend-card', `
+            <div class="oee-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                
+                <span style="font-size:30px; font-weight:bold;">OEE TREND</span>
+                <span>6 Month (%)</span>
+
+                <span class="oee-dates">01 Sep 2023 - 29 Feb 2024</span>
+            </div>
+            <div style="flex: 1; height:200px">
+                <canvas id="oeeTrendChart"></canvas>
+            </div>
+            <script>
+                setTimeout(() => {
+                    new Chart(document.getElementById('oeeTrendChart'), {
+                        type: 'line',
+                        data: {
+                            labels: ['SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB'],
+                            datasets: [{
+                                label: 'OEE', 
+                                data: [83, 83, 86, 82, 87, 86],
+                                borderColor: 'black', 
+                                backgroundColor: 'black',
+                                tension: 0.4, 
+                                fill: false,
+                                pointRadius: 5, 
+                                pointBackgroundColor: 'black'
+                            }]
+                        },
+                        options: {
+                            plugins: {
+                                legend: { display: false },
+                                datalabels: {
+                                    display: true, 
+                                    align: 'top', 
+                                    anchor: 'center', 
+                                    color: 'white',
+                                    backgroundColor: 'black', 
+                                    borderRadius: 4, 
+                                    padding: 4,
+                                    font: { weight: 'bold' },
+                                    formatter: value => value
+                                
+                            },
+                           legend: {
+        display: false
+      },
+      tooltip: {
+        enabled: false
+      }
+    },
+    scales: {
+      y: {
+        min: 0,
+        max: 100,
+        ticks: {
+          color: 'white'
+        },
+        grid: {
+          color: 'rgba(255, 255, 255, 0.1)'
+        }
+      },
+      x: {
+        ticks: {
+          color: 'white'
+        },
+        grid: {
+          display: false
+        }
+      }
+    }
+  },
+  plugins: [
+    ChartDataLabels,
+    {
+      id: 'backgroundZones',
+      beforeDraw: chart => {
+        const ctx = chart.ctx;
+        const chartArea = chart.chartArea;
+        const yScale = chart.scales.y;
+
+        const greenZoneTop = yScale.getPixelForValue(100);
+        const greenZoneBottom = yScale.getPixelForValue(85);
+        const yellowZoneBottom = yScale.getPixelForValue(70);
+        const redZoneBottom = yScale.getPixelForValue(0);
+
+        // Green
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(chartArea.left, greenZoneTop, chartArea.right - chartArea.left, greenZoneBottom - greenZoneTop);
+
+        // Yellow
+        ctx.fillStyle = '#f1c40f';
+        ctx.fillRect(chartArea.left, greenZoneBottom, chartArea.right - chartArea.left, yellowZoneBottom - greenZoneBottom);
+
+        // Red
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(chartArea.left, yellowZoneBottom, chartArea.right - chartArea.left, redZoneBottom - yellowZoneBottom);
+      }
+    }
+  ]
+});
+                }, 100);
+            <\/script>
+        `);
+    </script>
+</body>
+</html>

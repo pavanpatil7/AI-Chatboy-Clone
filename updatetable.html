@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <!-- Bootstrap CSS -->
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+  <style>
+    body {
+      padding-top: 20px;
+    }
+    .timestamp {
+      margin-bottom: 15px;
+      font-style: italic;
+      color: #666;
+    }
+    .loading {
+      text-align: center;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="row mt-4">
+      <div class="col-md-12">
+        <div id="Timestamp" class="timestamp">Loading data...</div>
+        <table id="dynamicDataTable" class="table table-bordered table-striped">
+          <thead class="thead-dark">
+            <tr>
+              <th>DataStream</th>
+              <th>DataType</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Data will be loaded dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!--  JS Libraries -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+  <script>
+    // const baseDatastreamURL = "https://api.company.com/getDatastreams";replace wid real api
+    // Global variables 
+    var globalDataStreams = [];
+    var globalEntityType = "";
+    var CheckDataStreamLength = 1;
+    var IstVisibility = true; // or false, depending on your needs
+    var reloadCount = 1;
+    
+    // Cookie reading function (preserved from original code)
+    function readCookie(name) {
+      var nameEQ = name + "=";
+      var ca = document.cookie.split(';');
+      for(var i=0;i < ca.length;i++) {
+        var c = ca[i];
+        while (c.charAt(0)==' ') c = c.substring(1,c.length);
+        if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length,c.length);
+      }
+      return null;
+    }
+
+                                                                                                                     // Modified functions to display table instead of graph
+    function showEntity(entityID, entityName, isGlobal, evt, graphObj) {
+      getDatastreams(entityID, entityName, isGlobal, evt, graphObj);
+    }
+
+    function getDatastreams(entityID, entityName, isGlobal, evt, graphObj) {
+                                                                                                                      // Show loading state
+      $("#dynamicDataTable tbody").html('<tr><td colspan="3" class="loading"><img src="loading.gif" alt="Loading..."></td></tr>');
+      
+      $.ajax({
+        type: "GET",
+        dataType: "json",
+        crossDomain: true,
+        url: getEntityStreams + entityID,                                                                         // Assuming getEntityStreams is defined elsewhere
+        async: true,                                                                                              // Changed from false to true for better performance
+        cache: false,
+        beforeSend: function (request) {
+          request.setRequestHeader(
+            "Authorization",
+            readCookie("companyApikey") +
+              " " +
+              readCookie("token") +
+              " " +
+              readCookie("companyId") +
+              " " +
+              readCookie("userID")
+          );
+        },
+        success: function (result) {
+          if (!$.isEmptyObject(result[0]["datastreams"])) {
+            globalEntityType = result[0]["EntityType"];
+            globalDataStreams = []; // Reset global datastreams
+            
+            // Clear table and prepare fresh data
+            var tableData = [];
+            
+            $.each(result[0]["datastreams"], function (index, datads) {
+              if (datads.name != "Geolocations" && datads.name != "Geolocation") {
+                globalDataStreams.push(datads.name);
+                tableData.push([
+                  datads.name,
+                  datads.datatype || 'N/A',
+                  datads.current_value || 'N/A'
+                ]);
+              }
+            });
+            
+            // Initialize or update DataTable
+            var table = $('#dynamicDataTable').DataTable({
+              responsive: true,
+              destroy: true, // Allows reinitialization
+              data: tableData,
+              columns: [
+                { title: "DataStream" },
+                { title: "DataType" },
+                { title: "Value" }
+              ]
+            });
+            
+            // Update timestamp
+            updateTimestamp(graphObj);
+            
+            // Handle auto-refresh
+            if (reloadCount == 1) {
+              reloadgraph(300000);
+              reloadCount++;
+            }
+            
+          } else {
+            $("#dynamicDataTable tbody").html('<tr><td colspan="3">No datastreams available</td></tr>');
+            $("#daterange-btn").hide();
+          }
+        },
+        error: function(xhr, status, error) {
+          console.error("Error fetching datastreams:", error);
+          $("#dynamicDataTable tbody").html('<tr><td colspan="3">Error loading datastreams. Please try again.</td></tr>');
+        }
+      });
+    }
+
+    // Helper function to update timestamp
+    function updateTimestamp(graphObj) {
+      if (IstVisibility == true) {
+        var today = new Date();
+        var date = today.getFullYear() + "-" + (today.getMonth() + 1) + "-" + today.getDate();
+        var time = today.getHours() + ":" + today.getMinutes() + ":" + today.getSeconds();
+        var dateTime = "Last Updated: " + date + " " + time;
+        $("#Timestamp").html(dateTime);
+      } else {
+        $("#Timestamp").html(graphObj.enddate);
+      }
+    }
+
+    // Auto-refresh function (preserved from original code)
+    function reloadgraph(time) {
+      setTimeout(function() {
+        showEntity(entityID, entityName, isGlobal, evt, graphObj);
+        reloadgraph(time);
+      }, time);
+    }
+
+    // Initialize when page loads
+    $(document).ready(function() {
+      // Initialize empty DataTable
+      $('#dynamicDataTable').DataTable({
+        responsive: true,
+        columns: [
+          { title: "DataStream" },
+          { title: "DataType" },
+          { title: "Value" }
+        ]
+      });
+      
+      // Call showEntity with appropriate parameters when needed
+      // Example: showEntity('entity123', 'Sample Entity', false, null, {enddate: ''});
+    });
+  </script>
+</body>
+</html>

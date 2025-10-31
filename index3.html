@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <style>
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-gap: 20px;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        
+        .status-card, .barchart-card, .donut-card, .oee-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background-color: white;
+        }
+        
+        .chart-container {
+            width: 100%;
+            height: 300px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Template for Live Status Card -->
+    <template id="statusTemplate">
+     <!-- Live Status Card -->
+<div class="status-card" id="liveStatusCard">
+  <script>
+      // Get the parent card element
+      const liveStatusCard = document.getElementById('liveStatusCard');
+      
+      // Completely replace its content
+      liveStatusCard.innerHTML = `
+          <div style="font-family: Arial, sans-serif; padding: 15px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                  <h2 style="margin: 0; font-size: 1.5rem; color: #333;">Production Status Live</h2>
+                  <div style="font-size: 0.9rem; color: #666;">14 Apr 2025 | 03:12 PM</div>
+              </div>
+              
+              <div style="display: flex; justify-content: space-around; text-align: center; margin-bottom: 20px; background-color: #f5f5f5; padding: 10px; border-radius: 8px;">
+                  <div>
+                      <div style="font-size: 1.8rem; font-weight: bold; color: #4CAF50;">7</div>
+                      <div style="font-size: 0.9rem; color: #666;">RUNNING</div>
+                  </div>
+                  <div>
+                      <div style="font-size: 1.8rem; font-weight: bold; color: #F44336;">1</div>
+                      <div style="font-size: 0.9rem; color: #666;">DOWN</div>
+                  </div>
+                  <div>
+                      <div style="font-size: 1.8rem; font-weight: bold; color: #FFC107;">0</div>
+                      <div style="font-size: 0.9rem; color: #666;">NOT LAN</div>
+                  </div>
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                  <div style="text-align: center; flex: 1;">
+                      <div style="font-size: 1.2rem; font-weight: bold;">27,012</div>
+                      <div style="font-size: 0.9rem; color: #666;">TARGET CITY</div>
+                  </div>
+                  <div style="text-align: center; flex: 1;">
+                      <div style="font-size: 1.2rem; font-weight: bold;">25,674</div>
+                      <div style="font-size: 0.9rem; color: #666;">ACTUAL CITY</div>
+                  </div>
+              </div>
+              
+              <div style="text-align: center; margin-bottom: 20px;">
+                  <div style="font-size: 2.5rem; font-weight: bold; color: #4CAF50;">76.4%</div>
+                  <div style="height: 10px; background-color: #e0e0e0; border-radius: 5px; margin: 10px 0;">
+                      <div style="width: 76.4%; height: 100%; background-color: #4CAF50; border-radius: 5px;"></div>
+                  </div>
+              </div>
+              
+              <div style="display: flex; justify-content: space-around; text-align: center; background-color: #f5f5f5; padding: 10px; border-radius: 8px;">
+                  <div>
+                      <div style="font-size: 0.9rem; color: #666;">A%</div>
+                      <div style="font-size: 1.2rem; font-weight: bold;">80</div>
+                  </div>
+                  <div>
+                      <div style="font-size: 0.9rem; color: #666;">P%</div>
+                      <div style="font-size: 1.2rem; font-weight: bold;">95</div>
+                  </div>
+                  <div>
+                      <div style="font-size: 0.9rem; color: #666;">Q%</div>
+                      <div style="font-size: 1.2rem; font-weight: bold;">99</div>
+                  </div>
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; margin-top: 20px; font-size: 0.8rem; color: #666;">
+                  <div>ENG IN</div>
+                  <div>15:13</div>
+                  <div>14-04-2025</div>
+              </div>
+          </div>
+      `;
+  </script>
+</div>
+    </template>
+
+    <!-- Template for Bar Chart -->
+    <template id="barTemplate">
+        <h2>Bar Chart</h2>
+        <div class="chart-container">
+            <canvas id="barChart"></canvas>
+        </div>
+        <script>
+            const barCtx = document.getElementById('barChart').getContext('2d');
+            new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Production Output',
+                        data: [65, 59, 80, 81, 56, 55],
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        </script>
+    </template>
+
+    <!-- Template for Donut Chart -->
+    <template id="donutTemplate">
+        <h2>Donut Chart</h2>
+        <div class="chart-container">
+            <canvas id="donutChart"></canvas>
+        </div>
+        <script>
+            const donutCtx = document.getElementById('donutChart').getContext('2d');
+            new Chart(donutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Good', 'Rework', 'Rejected'],
+                    datasets: [{
+                        data: [85, 10, 5],
+                        backgroundColor: [
+                            'rgba(75, 192, 192, 0.5)',
+                            'rgba(255, 206, 86, 0.5)',
+                            'rgba(255, 99, 132, 0.5)'
+                        ],
+                        borderColor: [
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(255, 99, 132, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%'
+                }
+            });
+        </script>
+    </template>
+
+    <!-- Template for OEE Trend -->
+    <template id="oeeTemplate">
+        <h2>OEE Trend</h2>
+        <div class="chart-container">
+            <canvas id="lineChart"></canvas>
+        </div>
+        <script>
+            const lineCtx = document.getElementById('lineChart').getContext('2d');
+            new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5'],
+                    datasets: [{
+                        label: 'OEE %',
+                        data: [72, 68, 75, 80, 78],
+                        fill: false,
+                        backgroundColor: 'rgba(153, 102, 255, 0.5)',
+                        borderColor: 'rgba(153, 102, 255, 1)',
+                        tension: 0.1,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: false, min: 60, max: 100 } }
+                }
+            });
+        </script>
+    </template>
+
+    <!-- Main Dashboard -->
+    <div class="dashboard">
+        <div class="status-card">
+            <script>
+                const statusContent = document.getElementById('statusTemplate').content;
+                document.currentScript.parentNode.appendChild(statusContent.cloneNode(true));
+            </script>
+        </div>
+        
+        <div class="barchart-card">
+            <script>
+                const barContent = document.getElementById('barTemplate').content;
+                document.currentScript.parentNode.appendChild(barContent.cloneNode(true));
+            </script>
+        </div>
+        
+        <div class="donut-card">
+            <script>
+                const donutContent = document.getElementById('donutTemplate').content;
+                document.currentScript.parentNode.appendChild(donutContent.cloneNode(true));
+            </script>
+        </div>
+        
+        <div class="oee-card">
+            <script>
+                const oeeContent = document.getElementById('oeeTemplate').content;
+                document.currentScript.parentNode.appendChild(oeeContent.cloneNode(true));
+            </script>
+        </div>
+    </div>
+</body>
+</html>

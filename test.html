@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Test Modified JS</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css" />
+  <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+</head>
+<body>
+  <h3>Test Characteristic Table</h3>
+  <table id="dynamicDataTable" class="display" width="100%"></table>
+
+  <script>
+    $(document).ready(function () {
+      // Simulated API response
+      var mockResponse = [
+        {
+          EntityType: "Machine",
+          datastreams: [
+            { name: "Temperature", datatype: "float", current_value: "25.5" },
+            { name: "Humidity", datatype: "int", current_value: "60" },
+            { name: "Geolocation", datatype: "string", current_value: "N/A" } // will be skipped
+          ]
+        }
+      ];
+
+      var result = mockResponse;
+
+      if (!$.isEmptyObject(result[0]["datastreams"])) {
+        var tableData = [];
+
+        $.each(result[0]["datastreams"], function (index, datads) {
+          if (datads.name !== "Geolocations" && datads.name !== "Geolocation") {
+            tableData.push([
+              datads.name || "-",
+              datads.datatype || "N/A",
+              datads.current_value || "N/A"
+            ]);
+          }
+        });
+
+        $('#dynamicDataTable').DataTable({
+          destroy: true,
+          responsive: true,
+          data: tableData,
+          columns: [
+            { title: "Characteristic" },
+            { title: "DataType" },
+            { title: "Value" }
+          ]
+        });
+      } else {
+        $("#dynamicDataTable tbody").html('<tr><td colspan="3">No data available</td></tr>');
+      }
+    });
+  </script>
+</body>
+</html>
